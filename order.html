@@ -21,9 +21,9 @@
 /* 손님 주문 화면 — 카페 앱 느낌의 메뉴판
    위: 커피 브라운 머리 띠(마름모 무늬) + 골드 테 원형 바로가기 3개 / 밑줄 분류 탭(고정)
    가운데: 둥근 사진 3열 메뉴 / 아래: 브라운 장바구니 띠. 주문 후엔 큰 브라운 주문번호와 단계 막대 */
-.wrap{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.wrap{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 /* 머리 띠 + 내 주문 띠 + 분류 탭을 한 덩어리로 위에 고정 */
-.stick{position:sticky;top:0;z-index:5;background:#fff;box-shadow:0 6px 16px rgb(42 32 27/.06)}
+.stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#fff;box-shadow:0 6px 16px rgb(42 32 27/.06)}
 header.top{color:#fff;padding:0 0 10px}
 .topbar{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;padding:2px 8px 0;min-height:44px}
 .topbar h1{font-size:19px;font-weight:750;text-align:center;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -502,7 +502,7 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) schedul
 $('tabs').addEventListener('click', e=>{
   const t = e.target.closest('[data-c]'); if(!t) return;
   tab = t.dataset.c; renderTabs(); lockTab = Date.now() + 900;
-  const y = $('sec-'+tab).getBoundingClientRect().top + window.scrollY - $('stick').offsetHeight;
+  const y = $('sec-'+tab).getBoundingClientRect().top + window.scrollY - stickH();
   window.scrollTo({top: Math.max(0, Math.round(y)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 });
 $('menu').addEventListener('click', e=>{
@@ -514,13 +514,15 @@ $('openCart').addEventListener('click', ()=>{ renderCart(); $('cart').hidden = f
 document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ $('pick').hidden = true; $('cart').hidden = true; } });
 // 고정 영역 높이를 CSS 변수로 (탭 눌렀을 때 분류 제목이 고정 영역 바로 아래에 오게)
 let lockTab = 0;
-const setStick = () => document.documentElement.style.setProperty('--stickH', $('stick').offsetHeight + 'px');
+// 고정 영역이 차지하는 높이 = 상태 표시줄 여백 + 고정 영역 자체 높이
+const stickH = () => $('stick').offsetHeight + (parseFloat(getComputedStyle($('stick')).top) || 0);
+const setStick = () => document.documentElement.style.setProperty('--stickH', stickH() + 'px');
 new ResizeObserver(setStick).observe($('stick')); setStick();
 // 지금 보이는 분류 = 고정 영역 바로 아래 선을 지난 마지막 분류
 function watch(){ onScroll(); }
 function onScroll(){
   if(Date.now() < lockTab || $('shop').hidden) return;
-  const line = $('stick').offsetHeight + 8; let cur = null;
+  const line = stickH() + 8; let cur = null;
   document.querySelectorAll('.sec').forEach(sec=>{ if(sec.getBoundingClientRect().top <= line) cur = sec.dataset.cat; });
   cur = cur || (document.querySelector('.sec') || {}).dataset?.cat;
   if(cur && cur!==tab){ tab = cur; renderTabs(); }

@@ -27,7 +27,7 @@ body{background-color:var(--bg)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{line-height:1.2;margin:0;letter-spacing:-.025em;font-weight:800}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -62,7 +62,7 @@ button:disabled{opacity:.38;cursor:default}
 .demo-note{font-size:14px;background:var(--hot-soft);color:var(--hot2);border-radius:10px;padding:8px 10px}
 .demo-band{background:var(--hot-soft);color:var(--hot2);font-size:13px;font-weight:600;padding:6px max(3vw,14px);display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
 .demo-band button{flex:none;background:transparent;border:1px solid currentColor;color:inherit;border-radius:999px;min-height:28px;padding:0 12px;font-size:12px;font-weight:700}
-.offline{position:fixed;inset-inline:0;inset-block-start:0;z-index:35;background:var(--late);color:#fff;text-align:center;font-weight:700;padding:8px 12px;font-size:14px}
+.offline{position:fixed;inset-inline:0;inset-block-start:env(safe-area-inset-top,0px);z-index:35;background:var(--late);color:#fff;text-align:center;font-weight:700;padding:8px 12px;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* 브라운 머리 띠용 잔잔한 마름모 무늬 (그림 파일 없이 CSS로) */
@@ -70,3 +70,8 @@ button:disabled{opacity:.38;cursor:default}
   repeating-linear-gradient(45deg,rgb(255 255 255/.045) 0 1px,transparent 1px 22px),
   repeating-linear-gradient(-45deg,rgb(255 255 255/.045) 0 1px,transparent 1px 22px),
   linear-gradient(180deg,rgb(0 0 0/.06),rgb(0 0 0/.14))}
+
+/* 기기 맨 위 시계·배터리 줄(상태 표시줄) 아래부터 앱이 시작되게:
+   홈 화면 앱처럼 화면 전체를 쓰는 경우 그 줄 높이만큼 비워 두고, 스크롤한 내용이 그 줄 뒤로 비쳐 흐려지지 않게 흰 띠로 가림.
+   상태 표시줄이 따로 있는 기기(일반 브라우저, 대부분의 안드로이드)에서는 높이가 0이라 아무 변화 없음 */
+body::before{content:"";position:fixed;inset-inline:0;inset-block-start:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:100;pointer-events:none}
