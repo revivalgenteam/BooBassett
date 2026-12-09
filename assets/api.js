@@ -5,7 +5,9 @@
  * core.js 를 먼저 불러온 뒤 이 파일을 불러와야 합니다.
  */
 (function () {
-  var CFG = window.POS_CONFIG || {};
+  // 예전 config.js 에 없는 값은 기본값으로 채움 (서버 주소만 적힌 옛 파일을 그대로 써도 안전하게)
+  var CFG = Object.assign({ API_URL: '', POLL_STAFF_MS: 4000, POLL_GUEST_MIN_MS: 20000, POLL_GUEST_MAX_MS: 30000,
+    POLL_PAY_MIN_MS: 10000, POLL_PAY_MAX_MS: 15000, GUEST_POLL_LIMIT_MIN: 30 }, window.POS_CONFIG || {});
   var DEMO_KEY = 'pos-demo-v1';
   var isDemo = !CFG.API_URL;
 

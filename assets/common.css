@@ -1,20 +1,21 @@
 /* 네 화면이 함께 쓰는 색·글꼴·버튼
-   색 체계: 화이트가 주인공. 블랙 글자, 오렌지는 꼭 눌러야 할 버튼·주문번호에만. 카드는 회색 바탕 대신 얇은 선으로 구분
-   노랑·빨강은 지연 경고에만 씀. 밤 모드는 네이비가 아닌 순수한 블랙 계열
+   색 체계: 흰 바탕 + 깊은 커피 브라운. 브라운은 머리 띠·꼭 눌러야 할 버튼·주문번호에, 크림색은 옅은 배경에,
+   샴페인 골드는 가는 테두리 장식에만 씀. 노랑·빨강은 지연 경고에만 씀
    글꼴: 프리텐다드(없으면 Gothic A1 → 기기 기본 글꼴), 숫자는 같은 글꼴의 고정폭 숫자 */
 :root{
   color-scheme:only light;
   --bg:#ffffff;
-  --ink:#111111;
-  --mute:#6f6f6c;
-  --panel:#f5f5f3;
+  --ink:#2a201b;
+  --mute:#857869;
+  --panel:#f6f2ec;
   --card:#ffffff;
-  --line:#e9e8e5;
-  --hot:#ff6a00;
-  --hot2:#e45c00;
-  --hot-soft:#fff1e6;
-  --warn:#ffb020; --late:#e5484d; --ok:#24a36a;
-  --drink:#ff6a00; --snack:#ffb020; --goods:#111111;
+  --line:#e9e2d9;
+  --hot:#4f3427;
+  --hot2:#6a4733;
+  --hot-soft:#f4ede4;
+  --brown:#4f3427; --brown-deep:#3e281e; --gold:#c9ab84; --cream:#f6f2ec;
+  --warn:#e0a020; --late:#d64545; --ok:#2f8a5b;
+  --drink:#6a4733; --snack:#c9ab84; --goods:#2a201b;
   --shadow:0 1px 2px rgb(0 0 0/.03),0 6px 18px rgb(0 0 0/.04);
   --edge:1px solid var(--line);
   --font:"Pretendard Variable",Pretendard,"Gothic A1",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
@@ -35,13 +36,14 @@ button:disabled{opacity:.38;cursor:default}
 .btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s,transform .1s}
 .btn:active:not(:disabled){transform:scale(.98)}
 .btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+.btn.hot:hover{background:var(--brown-deep)}
 .btn.ink{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--mute)}
 .btn.ghost:hover{color:var(--ink);background:var(--panel)}
 .btn.danger{border-color:color-mix(in srgb,var(--late) 45%,transparent);color:var(--late);background:transparent}
 .btn.danger.arm{background:var(--late);border-color:var(--late);color:#fff}
 .btn.big{min-height:60px;font-size:18px;font-weight:750;border-radius:16px;padding:0 28px}
-.btn[aria-pressed=true],.btn[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn[aria-pressed=true],.btn[aria-selected=true]{background:var(--hot);color:#fff;border-color:var(--hot)}
 .field{font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:11px 14px;width:100%;transition:border-color .15s}
 .field:focus{border-color:var(--ink);outline:none}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums}
@@ -62,3 +64,9 @@ button:disabled{opacity:.38;cursor:default}
 .demo-band button{flex:none;background:transparent;border:1px solid currentColor;color:inherit;border-radius:999px;min-height:28px;padding:0 12px;font-size:12px;font-weight:700}
 .offline{position:fixed;inset-inline:0;inset-block-start:0;z-index:35;background:var(--late);color:#fff;text-align:center;font-weight:700;padding:8px 12px;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 브라운 머리 띠용 잔잔한 마름모 무늬 (그림 파일 없이 CSS로) */
+.lattice{background-color:var(--brown);background-image:
+  repeating-linear-gradient(45deg,rgb(255 255 255/.045) 0 1px,transparent 1px 22px),
+  repeating-linear-gradient(-45deg,rgb(255 255 255/.045) 0 1px,transparent 1px 22px),
+  linear-gradient(180deg,rgb(0 0 0/.06),rgb(0 0 0/.14))}
