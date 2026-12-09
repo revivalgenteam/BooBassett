@@ -6,7 +6,7 @@
  *          같은 브라우저의 다른 탭(매대·안내판·관리자)과 연동됩니다.
  */
 window.POS_CONFIG = {
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbxa-jMuL60kPvrct3Qp4JP91m6DDseqhuda2BMMdD7ddZza2mj3lnUQmdM7m9-DSOTT/exec',
 
   // 화면이 서버에 상태를 물어보는 간격 (밀리초)
   POLL_STAFF_MS: 4000,      // 매대·안내판·관리자 태블릿
