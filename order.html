@@ -194,7 +194,7 @@ const LOW = 5, MAX_Q = 20;
 let items = [], open = true, cart = [], tab = '음료', picking = null, pickCode = null, pickQty = 1;
 let who = store.get('name',''), memo = '', sending = false, ctx = null;
 let imgs = {}; // '분류|품목명' → 사진(data URL 또는 주소)
-let churches = [], pay = {mode:'none', cash:true, matchMin:15, expireMin:30, bankName:'', account:'', holder:''};
+let churches = [], pay = {mode:'none', cash:true, matchMin:20, expireMin:30, bankName:'', account:'', holder:''};
 // 내 주문들: 이 기기에서 한 주문을 최근 순으로 보관 (5일·50건까지). my = 지금 상세로 보고 있는 주문
 let orders = []; try{ orders = JSON.parse(store.get('myOrders','[]')) || []; }catch(e){ orders = []; }
 try{ const old = JSON.parse(store.get('myOrder','null')); if(old && old.id && !orders.some(o=>o.id===old.id)) orders.unshift(old); store.set('myOrder','null'); }catch(e){}
