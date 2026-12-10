@@ -115,7 +115,7 @@ function posMenu(store, settings) {
 /** 손님 화면에 보여 줄 결제 안내 */
 function posPayInfo(s) {
   return { mode: posPayOn(s) ? 'bank' : 'none', bankName: posStr(s.bankName), account: posStr(s.bankAccount), holder: posStr(s.bankHolder),
-    matchMin: posNum(s.payMatchMin) || 15, expireMin: posNum(s.payExpireMin) || 30, cash: s.cashAllowed !== '아니오' };
+    matchMin: posNum(s.payMatchMin) || 20, expireMin: posNum(s.payExpireMin) || 30, cash: s.cashAllowed !== '아니오' };
 }
 function posPayOn(s) { return s.payMode !== '바로 접수'; }
 
@@ -134,10 +134,10 @@ function posOrder(p, store, env, settings) {
   if (!req || !req.length) posFail('담은 품목이 없어요.');
   if (req.length > 20) posFail('한 번에 주문할 수 있는 품목 수를 넘었어요.');
 
-  // 같은 품목을 여러 줄로 보내도 합쳐서 확인
+  // 같은 품목을 여러 줄로 보내도 합쳐서 확인 (D1 과 D01 은 같은 코드로 봄)
   var want = {}, codes = [];
   req.forEach(function (it) {
-    var code = posStr(it.code), qty = Math.floor(posNum(it.qty));
+    var code = posCodeKey(it.code), qty = Math.floor(posNum(it.qty));
     if (!code || qty < 1 || qty > 20) posFail('수량이 올바르지 않아요.');
     if (!want[code]) { want[code] = 0; codes.push(code); }
     want[code] += qty;
@@ -145,7 +145,7 @@ function posOrder(p, store, env, settings) {
 
   // 가격과 재고는 반드시 시트 값으로 다시 계산 (손님 화면이 보낸 금액은 믿지 않음)
   var menu = store.getMenu(), byCode = {};
-  menu.forEach(function (r) { byCode[posStr(r.code)] = r; });
+  menu.forEach(function (r) { byCode[posCodeKey(r.code)] = r; });
   var lines = [], total = 0, short = [];
   codes.forEach(function (code) {
     var r = byCode[code];
@@ -155,7 +155,7 @@ function posOrder(p, store, env, settings) {
     if (posBool(r.paused)) { short.push(label + '(일시 품절)'); return; }
     if (st !== null && st < want[code]) short.push(label + (st > 0 ? '(' + st + '개 남음)' : '(품절)'));
     var price = posNum(r.price);
-    lines.push({ code: code, cat: r.cat, name: r.name, opt: posStr(r.optValue), price: price, qty: want[code], amount: price * want[code] });
+    lines.push({ code: posStr(r.code), cat: r.cat, name: r.name, opt: posStr(r.optValue), price: price, qty: want[code], amount: price * want[code] });
     total += price * want[code];
   });
   if (short.length) posFail('지금 주문할 수 없는 품목이 있어요: ' + short.join(', '), 'STOCK');
@@ -307,19 +307,25 @@ function posStaffMenu(store) {
   return { items: items };
 }
 
+/** 품목 코드: 분류 머리글자 + 두 자리 번호 (D01, S02 …). 두 자리로 맞춰야 시트에서 글자순 정렬해도 D01, D02 … D10 순서가 됨 */
+function posPadCode(prefix, n) { return prefix + (n < 10 ? '0' + n : String(n)); }
+/** 코드 비교용: D1 · D01 · d1 을 모두 'D1' 로 */
+function posCodeKey(c) { var m = /^([A-Za-z])0*(\d+)$/.exec(posStr(c)); return m ? m[1].toUpperCase() + (+m[2]) : posStr(c); }
+
 /** 임시 품절 켜기/끄기. 남은 재고 숫자는 건드리지 않음. codes 로 여러 옵션을 한 번에 */
 function posSetPaused(p, store, env) {
   var codes = p.codes || (p.code ? [p.code] : []);
   if (!codes.length) posFail('바꿀 품목을 골라 주세요.');
   var on = p.paused === true || p.paused === 'true';
-  var byCode = {}; store.getMenu().forEach(function (r) { byCode[posStr(r.code)] = r; });
+  var byCode = {}; store.getMenu().forEach(function (r) { byCode[posCodeKey(r.code)] = r; });
   var stamp = env.stamp(env.now()), logs = [], done = [];
   codes.forEach(function (c) {
-    var r = byCode[posStr(c)];
+    var r = byCode[posCodeKey(c)];
     if (!r) posFail('품목을 찾을 수 없어요: ' + c, 'NOT_FOUND');
     if (posBool(r.paused) === on) return;
-    store.setMenuField(posStr(c), { paused: on });
-    done.push(posStr(c));
+    c = posStr(r.code);
+    store.setMenuField(c, { paused: on });
+    done.push(c);
     var st = posStock(r.stock);
     logs.push({ at: stamp, code: posStr(c), name: r.name + (posStr(r.optValue) ? ' ' + posStr(r.optValue) : ''), delta: 0, after: st === null ? '관리 안 함' : st, reason: on ? '일시 품절' : '판매 재개', no: '' });
   });
@@ -346,7 +352,7 @@ function posMakeKey() { var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', k = ''; for 
 function posParseAmount(text) {
   var t = posStr(text).replace(/\r/g, '');
   if (/출금/.test(t) && !/입금/.test(t)) return 0;
-  var pats = [/입금\s*[:：]?\s*([0-9][0-9,]*)\s*원?/, /([0-9][0-9,]*)\s*원\s*입금/, /입금[^\n0-9]{0,6}\n\s*([0-9][0-9,]*)/];
+  var pats = [/입금\s*[:：]?\s*([0-9][0-9,]*)\s*원?/, /([0-9][0-9,]*)\s*원\s*(?:을|이|가)?\s*(?:\S{0,4}\s*)?입금/, /입금[^\n0-9]{0,6}\n\s*([0-9][0-9,]*)/, /입금[^\n]{0,30}?([0-9][0-9,]{2,})\s*원/];
   for (var i = 0; i < pats.length; i++) {
     var m = pats[i].exec(t);
     if (m) { var n = Number(m[1].replace(/,/g, '')); if (n > 0) return n; }
@@ -361,13 +367,64 @@ function posPrefixIn(key, textN) {
   return 0;
 }
 
+/* ---------- 가려진(마스킹) 이름 맞추기 ----------
+   은행마다 입금자명을 백*옥, 백순*, *순옥, 백**, 김민준서부*, 김*서부제일 처럼 가리거나 자름.
+   가림 기호: * ＊ ○ ● ◯ □ ■ ? (한 글자를 가린 것으로 보고, 맞지 않으면 여러 글자를 가린 것으로도 봄) */
+var POS_MASK = /[*＊○●◯□■?？]/;
+/** 문자에서 이름 후보 덩어리 뽑기: 공백·기호로 나누고, 숫자가 섞인 것(계좌번호 등)은 뺌. 가림 기호는 '?' 로 통일 */
+function posMaskTokens(text) {
+  return posStr(text).replace(/[*＊○●◯□■?？]/g, '?').split(/[\s,.:;()\[\]<>/|~`'"!@#$%^&+=\-_·]+/)
+    .filter(function (t) { return t && t.indexOf('?') >= 0 && !/[0-9]/.test(t) && /[가-힣A-Za-z]/.test(t); })
+    .map(function (t) { return t.toLowerCase(); });
+}
+/** 가려진 덩어리(tok)가 key(이름+교회 또는 예금주)의 앞부분과 맞는지. coverMin: 적어도 이만큼(사람 이름 길이)은 덮어야 함.
+    맞으면 점수(드러난 글자 수, 한 글자=한 기호로 맞으면 +0.5), 아니면 0 */
+function posMaskMatch(tok, key, coverMin) {
+  if (!tok || !key) return 0;
+  // 뒤에 '님', '님이' 처럼 덧붙은 글자가 있을 수 있어 뒤에서부터 한 글자씩 떼어 보며 맞춰 봄 (사람 이름 길이 밑으로는 떼지 않음)
+  for (var L = tok.length; L >= Math.min(tok.length, coverMin); L--) {
+    var sc = posMaskMatch1(tok.slice(0, L), key, coverMin);
+    if (sc) return sc;
+  }
+  return 0;
+}
+function posMaskMatch1(tok, key, coverMin) {
+  var best = 0;
+  // ① 기호 하나 = 한 글자 (자리 그대로 비교, 덩어리가 더 길면 뒤는 '님' 같은 덧붙은 글자로 봄)
+  var n = Math.min(tok.length, key.length), real = 0, okA = n >= coverMin;
+  for (var i = 0; okA && i < n; i++) { if (tok[i] === '?') continue; if (tok[i] !== key[i]) okA = false; else real++; }
+  if (okA && posMaskEnough(tok.slice(0, n), real, coverMin)) best = real + 0.5;
+  // ② 기호 하나가 여러 글자를 가린 경우 (예: 김*서부제일 = 김민준서부제일). 덩어리 전체가 key 앞부분과 맞아야 함
+  var parts = tok.replace(/\?+/g, '?').split('?'), pat = '^';
+  for (var j = 0; j < parts.length; j++) { pat += parts[j].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); if (j < parts.length - 1) pat += '.{1,6}?'; }
+  try {
+    var m = new RegExp(pat).exec(key);
+    if (m) {
+      var realB = parts.join('').length, span = m[0].length + (/\?$/.test(tok) ? 1 : 0);
+      if (Math.min(span, key.length) >= coverMin && posMaskEnough(tok, realB, coverMin)) best = Math.max(best, realB);
+    }
+  } catch (e) {}
+  return best;
+}
+/** 드러난 글자가 너무 적으면 인정하지 않음: 2글자 이상, 또는 첫 글자(성)가 드러나 있으면 1글자도 인정 */
+function posMaskEnough(tok, real, coverMin) {
+  if (real >= 2) return true;
+  return real >= 1 && tok[0] !== '?' && coverMin <= 3;
+}
+
 /** 주문 하나가 문자와 얼마나 맞는지 점수 (0이면 이름이 안 맞음) */
-function posNameScore(o, textN) {
+function posNameScore(o, textN, toks) {
   var nameN = posNorm(o.name), best = 0;
-  var k1 = posPrefixIn(o.payer || (o.name + (o.church || '')), textN);
+  var payerN = posNorm(o.payer || (o.name + (o.church || '')));
+  var k1 = posPrefixIn(payerN, textN);
   if (k1 >= Math.max(2, nameN.length)) best = k1;                       // 이름은 다 맞아야 하고, 교회 글자가 더 맞을수록 높은 점수
   var hN = posNorm(o.holder);
   if (hN) { var k2 = posPrefixIn(hN, textN); if (k2 >= Math.min(hN.length, Math.max(2, hN.length - 1))) best = Math.max(best, k2); }
+  // 가려진 이름 (백*옥, 김*준서부 …)
+  (toks || []).forEach(function (t) {
+    best = Math.max(best, posMaskMatch(t, payerN, Math.max(2, nameN.length)));
+    if (hN) best = Math.max(best, posMaskMatch(t, hN, Math.max(2, hN.length)));
+  });
   return best;
 }
 
@@ -386,11 +443,11 @@ function posDeposit(p, store, env, settings) {
   var res = { id: dep.id, amount: amount, status: '확인필요', orders: [], reason: '' };
   if (!amount) { dep.memo = '금액을 찾지 못함'; res.reason = dep.memo; store.appendDeposit(dep); return res; }
 
-  var textN = posNorm(text), win = (posNum(settings.payMatchMin) || 15) * 60000, nowMs = now.getTime();
+  var textN = posNorm(text), toks = posMaskTokens(text), win = (posNum(settings.payMatchMin) || 20) * 60000, nowMs = now.getTime();
   var cands = posPendingOrders(store).filter(function (o) {
     if (posStr(o.payMethod) === '현금') return false;
     var t = posParseStamp(o.at); return t && t <= nowMs + 120000 && nowMs - t <= win;
-  }).map(function (o) { return { o: o, score: posNameScore(o, textN) }; }).filter(function (c) { return c.score > 0; });
+  }).map(function (o) { return { o: o, score: posNameScore(o, textN, toks) }; }).filter(function (c) { return c.score > 0; });
 
   var picked = null;
   // ① 금액이 같은 주문 하나
@@ -405,7 +462,11 @@ function posDeposit(p, store, env, settings) {
   // ② 같은 사람의 여러 주문 합계
   if (!picked && !dep.memo) {
     var groups = {};
-    cands.forEach(function (c) { var g = posNorm(c.o.payer) + '/' + posNorm(c.o.holder); (groups[g] = groups[g] || []).push(c.o); });
+    // 같은 이름+교회면 예금주 입력 여부와 상관없이 한 사람. 예금주가 같으면(예: 부모가 형제 주문을 한 번에 입금) 그것도 한 묶음
+    cands.forEach(function (c) {
+      var g = 'p:' + posNorm(c.o.payer || (c.o.name + (c.o.church || ''))); (groups[g] = groups[g] || []).push(c.o);
+      var h = posNorm(c.o.holder); if (h) (groups['h:' + h] = groups['h:' + h] || []).push(c.o);
+    });
     var hits = [];
     Object.keys(groups).forEach(function (g) {
       var list = groups[g].slice(0, 10), n = list.length;
@@ -415,6 +476,7 @@ function posDeposit(p, store, env, settings) {
         if (sum === amount && sel.length > 1) { hits.push(sel); break; }
       }
     });
+    var seen = {}; hits = hits.filter(function (sel) { var k = sel.map(function (o) { return o.id; }).sort().join(','); if (seen[k]) return false; seen[k] = 1; return true; });
     if (hits.length === 1) picked = hits[0];
     else if (hits.length > 1) dep.memo = '합계가 맞는 사람이 여러 명';
   }
@@ -503,7 +565,7 @@ function posAdminData(p, store, env, settings) {
     settings: { shopName: settings.shopName, open: settings.open, numbering: settings.numbering, staffPin: posStr(settings.staffPin), adminPin: posStr(settings.adminPin), lastNo: posNum(settings.lastNo),
       payMode: posPayOn(settings) ? '입금 확인 후 접수' : '바로 접수', cashAllowed: settings.cashAllowed === '아니오' ? '아니오' : '예',
       bankName: posStr(settings.bankName), bankAccount: posStr(settings.bankAccount), bankHolder: posStr(settings.bankHolder),
-      payMatchMin: posNum(settings.payMatchMin) || 15, payExpireMin: posNum(settings.payExpireMin) || 30, depositKey: posStr(settings.depositKey) },
+      payMatchMin: posNum(settings.payMatchMin) || 20, payExpireMin: posNum(settings.payExpireMin) || 30, depositKey: posStr(settings.depositKey) },
     churches: store.listChurches(),
     deposits: store.listDeposits().slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 150),
     pending: posPendingOrders(store).map(function (o) { return { id: o.id, no: o.no, name: o.name, church: posStr(o.church), payer: posStr(o.payer), holder: posStr(o.holder), total: posNum(o.total), at: o.at, payMethod: posStr(o.payMethod) }; }),
@@ -533,7 +595,7 @@ function posSaveMenu(p, store, env) {
     var price = Math.round(posNum(r.price));
     if (price < 0) posFail((i + 1) + '번째 줄: 가격이 올바르지 않아요.');
     var code = posStr(r.code);
-    if (!code) code = pre[cat] + (++maxN);
+    if (!code) code = posPadCode(pre[cat], ++maxN);
     if (used[code]) posFail('코드가 겹쳐요: ' + code);
     used[code] = 1;
     var stock = posStock(r.stock);
@@ -625,30 +687,30 @@ function posCloseDay(p, store, env) {
 
 /* ---------------- 처음 설치할 때 넣는 예시 메뉴 ---------------- */
 var POS_SAMPLE_MENU = [
-  ['D1', '음료', '아메리카노', '온도', 'ICE', 2000, '', true, '원두 커피', 1, false],
-  ['D2', '음료', '아메리카노', '온도', 'HOT', 2000, '', true, '원두 커피', 1, false],
-  ['D3', '음료', '아이스티', '맛', '복숭아', 1500, '', true, '시원하게 한 잔', 2, false],
-  ['D4', '음료', '아이스티', '맛', '레몬', 1500, '', true, '시원하게 한 잔', 2, false],
-  ['D5', '음료', '핫초코', '', '', 2000, '', true, '달달하게', 3, false],
-  ['D6', '음료', '캔음료', '종류', '콜라', 1000, 24, true, '', 4, false],
-  ['D7', '음료', '캔음료', '종류', '사이다', 1000, 18, true, '', 4, false],
-  ['D8', '음료', '캔음료', '종류', '환타', 1000, 0, true, '', 4, false],
-  ['D9', '음료', '생수', '', '', 500, 60, true, '500ml', 5, false],
-  ['S1', '간식', '컵라면', '종류', '신라면', 1500, 20, true, '뜨거운 물 부어 드려요', 1, false],
-  ['S2', '간식', '컵라면', '종류', '진라면 순한맛', 1500, 4, true, '뜨거운 물 부어 드려요', 1, false],
-  ['S3', '간식', '과자 세트', '', '', 1000, 35, true, '봉지과자 2종', 2, false],
-  ['S4', '간식', '핫바', '', '', 2000, 12, true, '데워 드려요', 3, false],
-  ['S5', '간식', '초코파이 2개', '', '', 500, 40, true, '', 4, false],
-  ['G1', '굿즈', '수련회 티셔츠', '사이즈', 'S', 12000, 5, true, '올해 수련회 공식 티', 1, false],
-  ['G2', '굿즈', '수련회 티셔츠', '사이즈', 'M', 12000, 12, true, '올해 수련회 공식 티', 1, false],
-  ['G3', '굿즈', '수련회 티셔츠', '사이즈', 'L', 12000, 0, true, '올해 수련회 공식 티', 1, false],
-  ['G4', '굿즈', '수련회 티셔츠', '사이즈', 'XL', 12000, 3, true, '올해 수련회 공식 티', 1, false],
-  ['G5', '굿즈', '에코백', '', '', 8000, 30, true, '말씀 문구 인쇄', 2, false],
-  ['G6', '굿즈', '말씀 스티커 세트', '', '', 2000, 50, true, '10장', 3, false],
-  ['G7', '굿즈', '키링', '', '', 4000, 3, true, '수련회 로고', 4, false],
-  ['G8', '굿즈', '손수건', '', '', 3000, 0, true, '', 5, false]
+  ['D01', '음료', '아메리카노', '온도', 'ICE', 2000, '', true, '원두 커피', 1, false],
+  ['D02', '음료', '아메리카노', '온도', 'HOT', 2000, '', true, '원두 커피', 1, false],
+  ['D03', '음료', '아이스티', '맛', '복숭아', 1500, '', true, '시원하게 한 잔', 2, false],
+  ['D04', '음료', '아이스티', '맛', '레몬', 1500, '', true, '시원하게 한 잔', 2, false],
+  ['D05', '음료', '핫초코', '', '', 2000, '', true, '달달하게', 3, false],
+  ['D06', '음료', '캔음료', '종류', '콜라', 1000, 24, true, '', 4, false],
+  ['D07', '음료', '캔음료', '종류', '사이다', 1000, 18, true, '', 4, false],
+  ['D08', '음료', '캔음료', '종류', '환타', 1000, 0, true, '', 4, false],
+  ['D09', '음료', '생수', '', '', 500, 60, true, '500ml', 5, false],
+  ['S01', '간식', '컵라면', '종류', '신라면', 1500, 20, true, '뜨거운 물 부어 드려요', 1, false],
+  ['S02', '간식', '컵라면', '종류', '진라면 순한맛', 1500, 4, true, '뜨거운 물 부어 드려요', 1, false],
+  ['S03', '간식', '과자 세트', '', '', 1000, 35, true, '봉지과자 2종', 2, false],
+  ['S04', '간식', '핫바', '', '', 2000, 12, true, '데워 드려요', 3, false],
+  ['S05', '간식', '초코파이 2개', '', '', 500, 40, true, '', 4, false],
+  ['G01', '굿즈', '수련회 티셔츠', '사이즈', 'S', 12000, 5, true, '올해 수련회 공식 티', 1, false],
+  ['G02', '굿즈', '수련회 티셔츠', '사이즈', 'M', 12000, 12, true, '올해 수련회 공식 티', 1, false],
+  ['G03', '굿즈', '수련회 티셔츠', '사이즈', 'L', 12000, 0, true, '올해 수련회 공식 티', 1, false],
+  ['G04', '굿즈', '수련회 티셔츠', '사이즈', 'XL', 12000, 3, true, '올해 수련회 공식 티', 1, false],
+  ['G05', '굿즈', '에코백', '', '', 8000, 30, true, '말씀 문구 인쇄', 2, false],
+  ['G06', '굿즈', '말씀 스티커 세트', '', '', 2000, 50, true, '10장', 3, false],
+  ['G07', '굿즈', '키링', '', '', 4000, 3, true, '수련회 로고', 4, false],
+  ['G08', '굿즈', '손수건', '', '', 3000, 0, true, '', 5, false]
 ];
 var POS_MENU_KEYS = ['code', 'cat', 'name', 'optName', 'optValue', 'price', 'stock', 'onSale', 'desc', 'sort', 'paused'];
 var POS_DEFAULT_SETTINGS = { shopName: '수련회 매점', open: '영업중', numbering: '매일 초기화', staffPin: '1111', adminPin: '0000', lastNo: 0, lastNoDate: '',
   payMode: '입금 확인 후 접수', cashAllowed: '예', bankName: '○○은행', bankAccount: '000-0000-0000-00', bankHolder: '○○교회',
-  payMatchMin: 15, payExpireMin: 30, depositKey: '' };
+  payMatchMin: 20, payExpireMin: 30, depositKey: '' };

@@ -12,6 +12,34 @@
 /** 편집기에서 이 파일을 연 채로 [실행]을 누르면 맨 위의 이 함수가 실행되어 처음 설치(setup)를 합니다. */
 function runSetup() { setup(); }
 
+/**
+ * 코드 두 자리로 바꾸기 (한 번만 실행): D1 → D01, S9 → S09 …
+ * 시트에서 코드로 정렬할 때 D1, D10, D2 처럼 섞이지 않고 D01, D02 … D10 순서가 되게 함.
+ * '메뉴·재고' '주문상세' '재고기록' 탭의 코드 칸을 함께 바꿔서 기록이 서로 맞게 유지됨. 여러 번 실행해도 안전.
+ */
+function padCodes() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('다른 작업이 진행 중이에요. 잠시 뒤 다시 실행해 주세요.');
+  try {
+    var total = 0;
+    [SCHEMA.menu.sheet, SCHEMA.lines.sheet, SCHEMA.stockLog.sheet].forEach(function (name) {
+      var sh = ss.getSheetByName(name); if (!sh || sh.getLastRow() < 2) return;
+      var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0], ci = head.indexOf('코드'); if (ci < 0) return;
+      var rng = sh.getRange(2, ci + 1, sh.getLastRow() - 1, 1), vals = rng.getValues(), n = 0;
+      vals.forEach(function (row) {
+        var m = /^([A-Za-z])0*(\d+)$/.exec(String(row[0]).trim());
+        if (!m) return;
+        var code = posPadCode(m[1].toUpperCase(), +m[2]);
+        if (code !== String(row[0])) { row[0] = code; n++; }
+      });
+      if (n) { rng.setNumberFormat('@').setValues(vals); total += n; }
+    });
+    CacheService.getScriptCache().removeAll(['menu', 'board']);
+    ss.toast(total ? '코드 ' + total + '칸을 두 자리로 바꿨어요.' : '바꿀 코드가 없어요. 이미 두 자리예요.', '코드 정리', 6);
+    console.log('padCodes: ' + total);
+  } finally { lock.releaseLock(); }
+}
+
 var TZ = 'Asia/Seoul';
 
 /** 시트 탭 구성: [저장 키, 시트에 보이는 제목] */
@@ -502,7 +530,7 @@ function fillCodes_() {
     for (var r = 1; r < values.length; r++) {
       var name = String(values[r][ni]).trim(), cat = String(values[r][ki]).trim(), code = String(values[r][ci]).trim();
       if (!name || !pre[cat]) { if (code) seen[code] = 1; continue; }
-      if (!code || seen[code]) { code = pre[cat] + (++maxN); sh.getRange(r + 1, ci + 1).setValue(code); changed++; }
+      if (!code || seen[code]) { code = posPadCode(pre[cat], ++maxN); sh.getRange(r + 1, ci + 1).setValue(code); changed++; }
       seen[code] = 1;
       [[si, true], [pi, false]].forEach(function (pair) {
         var col = pair[0];
