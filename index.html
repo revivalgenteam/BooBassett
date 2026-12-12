@@ -20,7 +20,7 @@
 /* 스태프 시작 화면 — 기기마다 맡을 화면을 고르고, 벽에 붙일 QR 안내문을 인쇄 */
 body{background:var(--bg);min-height:100vh}
 main{max-width:980px;margin:0 auto;padding:36px max(4vw,16px) 90px}
-h1{font-size:clamp(28px,4vw,40px);font-weight:850}
+h1{font-size:clamp(28px,4vw,40px);font-weight:850;margin:0 0 24px}
 .lead{color:var(--mute);margin:8px 0 24px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .go{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:22px;background:var(--card);border:var(--edge);box-shadow:var(--shadow);color:var(--ink);text-decoration:none;min-height:140px;transition:transform .15s}
@@ -60,7 +60,6 @@ h1{font-size:clamp(28px,4vw,40px);font-weight:850}
 <body>
 <main>
   <h1>매점 스태프 시작 화면</h1>
-  <p class="lead">기기마다 맡을 화면을 하나씩 여세요. 열린 화면은 그 기기에 PIN과 설정이 기억됩니다.</p>
   <div class="grid">
     <a class="go hot" href="counter.html"><b>매대 주문 접수</b><span>음료 만드는 쪽 태블릿 · 직원 PIN</span></a>
     <a class="go" href="board.html"><b>주문 안내판</b><span>손님 쪽 태블릿 · 띵동과 음성 호출</span></a>
@@ -72,9 +71,8 @@ h1{font-size:clamp(28px,4vw,40px);font-weight:850}
     <div>
       <h2 id="pTitle">수련회 매점<br><em>폰으로 주문</em>하세요</h2>
       <p>① 카메라로 QR을 찍어요<br>② 메뉴를 골라 주문해요<br>③ 번호가 불리면 매대에서 받아요</p>
-      <p class="mute" style="font-size:15px">카카오톡 스캐너보다 기본 카메라 앱으로 찍어 주세요.</p>
     </div>
-    <div><div id="qr" role="img" aria-label="주문 화면 QR 코드"></div><p class="url" id="url"></p></div>
+    <div><div id="qr" role="img" aria-label="주문 화면 QR 코드"></div></div>
   </section>
   <p class="warnbox" id="where" hidden></p>
   <div class="toolbar"><button class="btn hot" id="print">QR 안내문 저장·인쇄</button><button class="btn" id="copy">주문 주소 복사</button></div>
@@ -102,7 +100,7 @@ h1{font-size:clamp(28px,4vw,40px);font-weight:850}
 const $ = id => document.getElementById(id);
 const url = new URL('order.html', location.href).href;
 let shopName = '수련회 매점', posterURL = '', posterJPG = '';
-$('url').textContent = url;
+
 try{ new QRCode($('qr'), {text:url, width:512, height:512, correctLevel:QRCode.CorrectLevel.M}); }
 catch(e){ $('qr').textContent = 'QR 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; }
 
@@ -141,8 +139,6 @@ async function makePoster(){
   // 안내 3단계
   let sy = qy + qs + 150; g.textAlign = 'center'; g.fillStyle = K; g.font = `700 50px ${FONT}`;
   ['① 카메라로 QR을 찍어요','② 메뉴를 골라 주문해요','③ 번호가 불리면 매대에서 받아요'].forEach(t=>{ g.fillText(t, W/2, sy); sy += 76; });
-  g.fillStyle = M; g.font = `500 34px ${FONT}`; g.fillText('카카오톡 스캐너보다 기본 카메라 앱으로 찍어 주세요', W/2, sy + 30);
-  g.font = `500 24px ${FONT}`; wrapText(g, url, W-200).forEach((ln,i)=>g.fillText(ln, W/2, H-90+i*32));
   return c;
 }
 function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }

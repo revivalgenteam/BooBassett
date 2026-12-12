@@ -312,7 +312,6 @@ function renderMenu(){
   $('t-menu').innerHTML = `<h2>메뉴·재고</h2>
     <div class="toolbar"><button class="btn" id="addRow">행 추가</button><button class="btn hot" id="saveMenu">저장</button><button class="btn ghost" id="undoMenu">되돌리기</button>
       <span class="dirty" id="dirty" ${menuDirty?'':'hidden'}>저장하지 않은 변경이 있어요</span></div>
-    <p class="toolbar note">사진은 품목마다 한 장이에요. 옵션이 여러 줄인 품목은 둘째 줄부터 같은 사진이 흐리게 보이고, 어느 줄에서 바꿔도 품목 전체에 적용돼요. 표의 모든 칸은 여기서 바로 고칠 수 있습니다. 사진 칸을 누르면 휴대폰·컴퓨터의 사진을 골라 바로 올립니다(정사각형으로 잘라 작게 줄여 저장). 옵션(사이즈·맛 등)마다 한 줄씩 적습니다. 품목명이 같은 줄은 손님 화면에서 하나로 묶여요. 재고를 비워 두면 수량을 관리하지 않습니다(현장에서 만드는 음료 등). '임시 품절'은 재고 숫자를 그대로 둔 채 잠시 팔지 않을 때 씁니다(매대 화면의 품절 관리에서도 바로 바꿀 수 있어요).</p>
     <div class="scroll"><table class="edit"><thead><tr><th>사진</th><th>분류</th><th>품목명</th><th>옵션명</th><th>옵션</th><th>가격</th><th>재고<br><small>빈칸=관리 안 함</small></th><th>판매</th><th>임시<br>품절</th><th>설명</th><th>순서</th><th></th></tr></thead><tbody>
     ${menuDraft.map((r,i)=>`<tr class="${r.onSale?'':'off'}" data-i="${i}">
       <td>${phCell(r,i)}</td>
